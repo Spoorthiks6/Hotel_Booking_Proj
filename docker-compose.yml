@@ -18,7 +18,7 @@ services:
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8000/api/auth/google/callback}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       OAUTH_SESSION_SECRET: ${OAUTH_SESSION_SECRET:-}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       AWS_REGION: ${AWS_REGION:-}
       S3_BUCKET: ${S3_BUCKET:-}
       ML_MODEL_DIR: ${ML_MODEL_DIR:-/app/app/ml/models}

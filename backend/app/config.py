@@ -44,7 +44,10 @@ class Settings:
     s3_bucket: str = os.getenv("S3_BUCKET", "")
     cors_origins: tuple[str, ...] = tuple(
         origin.strip()
-        for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        ).split(",")
         if origin.strip()
     )
 
