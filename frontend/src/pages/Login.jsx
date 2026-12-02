@@ -18,11 +18,11 @@ function getReturnPath(location) {
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const navigate = useNavigate();
+  const location = useLocation();
   const oauthError = new URLSearchParams(location.search).get('oauth_error');
   const [error, setError] = useState(googleAuthErrors[oauthError] || '');
   const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -50,7 +50,6 @@ export default function Login() {
       </form>
       <GoogleAuthButton returnPath={getReturnPath(location)} />
       <p>No account? <Link to="/register" state={{ from: getReturnPath(location) }}>Create one</Link></p>
-      <p className="muted auth-demo">Demo accounts are available after running the seed script.</p>
     </div>
   );
 }
