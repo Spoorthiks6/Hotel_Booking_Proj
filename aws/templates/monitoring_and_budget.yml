@@ -1,0 +1,88 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Basic EC2/Lambda alarms and monthly AWS Budget alert for Hotel Booking.
+Parameters:
+  AlarmTopicArn:
+    Type: String
+    Description: Existing SNS topic ARN for alarm notifications.
+  LambdaFunctionName:
+    Type: String
+    Default: hotel-booking-csv-validator
+  Ec2InstanceId:
+    Type: AWS::EC2::Instance::Id
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 100
+    MinValue: 1
+  BudgetAlertEmail:
+    Type: String
+    Description: Email address that will receive the 80 percent budget alert.
+Resources:
+  Ec2SystemLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /hotel-booking/ec2/system
+      RetentionInDays: 30
+  Ec2ContainerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /hotel-booking/ec2/containers
+      RetentionInDays: 30
+  Ec2CpuHighAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: EC2 CPU usage is above 80 percent for 10 minutes.
+      Namespace: AWS/EC2
+      MetricName: CPUUtilization
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopicArn
+      Dimensions:
+        - Name: InstanceId
+          Value: !Ref Ec2InstanceId
+  LambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: CSV validator has reported at least one error in five minutes.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopicArn
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref LambdaFunctionName
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: hotel-booking-monthly-cost
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetUsd
+          Unit: USD
+        TimeUnit: MONTHLY
+        BudgetType: COST
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetAlertEmail
+Outputs:
+  CpuAlarmName:
+    Value: !Ref Ec2CpuHighAlarm
+  LambdaAlarmName:
+    Value: !Ref LambdaErrorsAlarm

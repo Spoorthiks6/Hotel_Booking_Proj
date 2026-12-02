@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import GoogleAuthButton from '../components/GoogleAuthButton';
+
+const googleAuthErrors = {
+  not_configured: 'Google sign-in is not configured on this server.',
+  provider_failed: 'Google sign-in could not be completed. Please try again.',
+  invalid_profile: 'Google did not return a verified email address.',
+  account_conflict: 'This email is linked to another Google account. Sign in with the existing method.',
+  session_invalid: 'Google sign-in could not establish your session. Please try again.',
+};
 
 function getReturnPath(location) {
   return location.state?.from || sessionStorage.getItem('returnAfterAuth') || '';
@@ -9,7 +18,8 @@ function getReturnPath(location) {
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const oauthError = new URLSearchParams(location.search).get('oauth_error');
+  const [error, setError] = useState(googleAuthErrors[oauthError] || '');
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,6 +48,7 @@ export default function Login() {
         <label>Password<input placeholder="Your password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         <button className="btn" type="submit">Sign in</button>
       </form>
+      <GoogleAuthButton returnPath={getReturnPath(location)} />
       <p>No account? <Link to="/register" state={{ from: getReturnPath(location) }}>Create one</Link></p>
       <p className="muted auth-demo">Demo accounts are available after running the seed script.</p>
     </div>

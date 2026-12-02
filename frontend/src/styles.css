@@ -322,6 +322,19 @@ h3 { margin-top: 28px; font-size: 1.18rem; letter-spacing: -.01em; }
 .success { color:#047857; }
 .error { color:#b91c1c; }
 
+.chat-layout { display:grid; gap:14px; }
+.chat-filters { background:#fff; border:1px solid var(--border); padding:16px; border-radius:14px; }
+.chat-window { min-height:300px; max-height:520px; overflow:auto; background:#fff; border:1px solid var(--border); border-radius:14px; padding:16px; }
+.chat-message { max-width:80%; margin:10px 0; padding:12px 14px; border-radius:12px; }
+.chat-message.user { margin-left:auto; background:#e8efff; }
+.chat-message.assistant { margin-right:auto; background:#f1f5f9; }
+.chat-message p { margin:6px 0; white-space:pre-wrap; }
+.chat-message small { color:var(--text-muted); }
+.chat-compose { display:flex; gap:10px; }
+.chat-compose input { flex:1; }
+.ai-output { white-space:pre-wrap; overflow-wrap:anywhere; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:16px; }
+.dataset-result { margin-top:18px; border:1px solid var(--border); border-radius:12px; padding:16px; }
+
 @media (max-width: 800px) {
   .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .staff-hero { align-items:flex-start; flex-direction:column; }
@@ -428,6 +441,10 @@ h3 { margin-top: 28px; font-size: 1.18rem; letter-spacing: -.01em; }
 .auth-page { max-width:460px; }
 .auth-brand { font-weight:850; color:var(--primary); letter-spacing:-.02em; margin-bottom:12px; }
 .auth-demo { font-size:.8rem; }
+.auth-divider { display:flex; align-items:center; gap:12px; margin:16px 0; color:#64748b; font-size:.8rem; }
+.auth-divider::before, .auth-divider::after { content:""; height:1px; flex:1; background:#dbe3ef; }
+.google-auth-button { display:block; margin-top:0; text-align:center; background:#fff; color:#172033; border:1px solid #cbd5e1; box-shadow:none; }
+.google-auth-button:hover { background:#f8fafc; color:#172033; }
 
 /* Confirmation modal */
 .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.58); backdrop-filter:blur(4px); display:grid; place-items:center; padding:20px; z-index:1000; }

@@ -1,0 +1,11 @@
+Examples:
+Fact: Room 101 is available, nightly price 5000.
+Answer: Room 101 is available for those dates and is 5000 per night.
+
+Fact: No availability tool result was returned.
+Answer: I could not verify availability for those dates. Please provide the hotel,
+check-in, and check-out dates and try again.
+
+Fact: The user asks to cancel a booking.
+Answer: I can explain cancellation, but I cannot cancel it directly. Please confirm
+the booking details, then use the confirmed cancellation action.

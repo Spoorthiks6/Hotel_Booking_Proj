@@ -15,6 +15,10 @@ function formatDate(value, options = { day: '2-digit', month: 'short', year: 'nu
   return new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', options);
 }
 
+function imageList(item) {
+  return (item.images || []).map((image, index) => item.imageUrls?.[index] || image);
+}
+
 export default function HotelDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -150,7 +154,8 @@ export default function HotelDetail() {
   if (error && !hotel) return <div className="container"><p className="error">{error}</p></div>;
   if (!hotel) return <div className="container"><p className="muted">Loading hotel...</p></div>;
 
-  const images = hotel.images?.length ? hotel.images : ['https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1400&q=85'];
+  const hotelImages = imageList(hotel);
+  const images = hotelImages?.length ? hotelImages : ['https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1400&q=85'];
   const rating = Number(hotel.avgRating || 0);
   const reviewCount = hotel.reviewCount || 0;
 
@@ -237,10 +242,10 @@ export default function HotelDetail() {
             const total = room.quote?.totalPrice ?? room.basePrice * nights;
             return (
               <article key={room._id} className={`room-card ${!available ? 'room-unavailable' : ''}`}>
-                {room.images?.length > 0 ? (
+                {imageList(room).length > 0 ? (
                   <div className="room-gallery">
-                    <button type="button" className="room-image-button" onClick={() => setLightbox({ images: room.images, index: roomActiveImages[room._id] || 0, title: `Room ${room.roomNumber}` })} aria-label={`View room ${room.roomNumber} image full screen`}><img className="room-image" src={room.images[roomActiveImages[room._id] || 0]} alt={`Room ${room.roomNumber} view ${(roomActiveImages[room._id] || 0) + 1}`} onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80'; }} /></button>
-                    {room.images.length > 1 && <div className="room-mini-gallery">{room.images.slice(0, 4).map((image, i) => <button type="button" key={`${image}-${i}`} className={(roomActiveImages[room._id] || 0) === i ? 'active' : ''} onClick={() => setRoomActiveImages((prev) => ({ ...prev, [room._id]: i }))}><img src={image} alt={`Room ${room.roomNumber} thumbnail ${i + 1}`} onError={(e) => { e.currentTarget.style.display = 'none'; }} /></button>)}</div>}
+                    <button type="button" className="room-image-button" onClick={() => setLightbox({ images: imageList(room), index: roomActiveImages[room._id] || 0, title: `Room ${room.roomNumber}` })} aria-label={`View room ${room.roomNumber} image full screen`}><img className="room-image" src={imageList(room)[roomActiveImages[room._id] || 0]} alt={`Room ${room.roomNumber} view ${(roomActiveImages[room._id] || 0) + 1}`} onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80'; }} /></button>
+                    {imageList(room).length > 1 && <div className="room-mini-gallery">{imageList(room).slice(0, 4).map((image, i) => <button type="button" key={`${image}-${i}`} className={(roomActiveImages[room._id] || 0) === i ? 'active' : ''} onClick={() => setRoomActiveImages((prev) => ({ ...prev, [room._id]: i }))}><img src={image} alt={`Room ${room.roomNumber} thumbnail ${i + 1}`} onError={(e) => { e.currentTarget.style.display = 'none'; }} /></button>)}</div>}
                   </div>
                 ) : <div className="room-image room-image-placeholder">ROOM {room.roomNumber}</div>}
                 <div className="room-card-body">

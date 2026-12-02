@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios'; // Make sure this points to your axios instance
 
 const AuthContext = createContext(null);
@@ -6,6 +6,22 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const completeOAuthLogin = useCallback(async (token) => {
+    localStorage.setItem('token', token);
+    try {
+      const response = await api.get('/auth/me');
+      const userData = response.data.user;
+      localStorage.setItem('userInfo', JSON.stringify(userData));
+      setUser(userData);
+      return userData;
+    } catch (error) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userInfo');
+      setUser(null);
+      throw error;
+    }
+  }, []);
 
   // Check for existing session on initial load
   useEffect(() => {
@@ -77,7 +93,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, loading, completeOAuthLogin }}>
       {!loading && children}
     </AuthContext.Provider>
   );

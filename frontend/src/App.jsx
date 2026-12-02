@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Search from './pages/Search';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import OAuthCallback from './pages/OAuthCallback';
 import HotelDetail from './pages/HotelDetail';
 import MyBookings from './pages/MyBookings';
 import ManageBookings from './pages/ManageBookings';
@@ -12,6 +13,13 @@ import RevenueDashboard from './pages/RevenueDashboard';
 import OccupancyDashboard from './pages/OccupancyDashboard';
 import BookingTrends from './pages/BookingTrends';
 import CancellationAnalysis from './pages/CancellationAnalysis';
+import MLPredictions from './pages/MLPredictions';
+import PricingSuggestions from './pages/PricingSuggestions';
+import GuestSegments from './pages/GuestSegments';
+import AIAssistant from './pages/AIAssistant';
+import AIReports from './pages/AIReports';
+import UploadDataset from './pages/UploadDataset';
+import Reports from './pages/Reports';
 
 export default function App() {
   return (
@@ -22,6 +30,7 @@ export default function App() {
           <Route path="/" element={<Search />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/oauth/callback" element={<OAuthCallback />} />
           <Route path="/hotels/:id" element={<HotelDetail />} />
           <Route
             path="/my-bookings"
@@ -78,6 +87,34 @@ export default function App() {
                 <CancellationAnalysis />
               </ProtectedRoute>
             }
+          />
+          <Route
+            path="/staff/ml-predictions"
+            element={<ProtectedRoute roles={['staff', 'admin']}><MLPredictions /></ProtectedRoute>}
+          />
+          <Route
+            path="/staff/pricing-suggestions"
+            element={<ProtectedRoute roles={['staff', 'admin']}><PricingSuggestions /></ProtectedRoute>}
+          />
+          <Route
+            path="/staff/guest-segments"
+            element={<ProtectedRoute roles={['staff', 'admin']}><GuestSegments /></ProtectedRoute>}
+          />
+          <Route
+            path="/assistant"
+            element={<ProtectedRoute roles={['customer', 'staff', 'admin']}><AIAssistant /></ProtectedRoute>}
+          />
+          <Route
+            path="/staff/ai-reports"
+            element={<ProtectedRoute roles={['staff', 'admin']}><AIReports /></ProtectedRoute>}
+          />
+          <Route
+            path="/staff/upload-dataset"
+            element={<ProtectedRoute roles={['staff', 'admin']}><UploadDataset /></ProtectedRoute>}
+          />
+          <Route
+            path="/staff/reports"
+            element={<ProtectedRoute roles={['staff', 'admin']}><Reports /></ProtectedRoute>}
           />
         </Routes>
       </main>

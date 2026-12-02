@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateOnlyHotelBookingLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:CreateLogGroup",
+      "Resource": [
+        "arn:aws:logs:REGION:ACCOUNT_ID:log-group:/hotel-booking/ec2/system",
+        "arn:aws:logs:REGION:ACCOUNT_ID:log-group:/hotel-booking/ec2/containers"
+      ]
+    },
+    {
+      "Sid": "WriteOnlyHotelBookingLogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:DescribeLogStreams",
+        "logs:PutLogEvents",
+        "logs:PutRetentionPolicy"
+      ],
+      "Resource": [
+        "arn:aws:logs:REGION:ACCOUNT_ID:log-group:/hotel-booking/ec2/system:*",
+        "arn:aws:logs:REGION:ACCOUNT_ID:log-group:/hotel-booking/ec2/containers:*"
+      ]
+    },
+    {
+      "Sid": "PublishOnlyHotelBookingAgentMetrics",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "HotelBooking/EC2"
+        }
+      }
+    }
+  ]
+}

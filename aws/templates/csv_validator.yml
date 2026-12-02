@@ -1,0 +1,172 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Least-privilege S3 CSV validation Lambda for the Hotel Booking data bucket.
+Parameters:
+  FunctionName:
+    Type: String
+    Default: hotel-booking-csv-validator
+  DataBucketName:
+    Type: String
+  ArtifactBucketName:
+    Type: String
+    Description: Private bucket where the deployment ZIP is uploaded.
+  ArtifactKey:
+    Type: String
+    Description: Object key of the Lambda ZIP in the artifact bucket.
+Resources:
+  CsvValidatorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: hotel-booking-csv-validator
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadOnlyIncomingCsvObjects
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/incoming/*"
+              - Sid: WriteOnlyValidationReports
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/validation/*"
+              - Sid: WriteValidatorFunctionLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${FunctionName}:*"
+  CsvValidatorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${FunctionName}"
+      RetentionInDays: 30
+  CsvValidatorFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref FunctionName
+      Runtime: python3.12
+      Handler: handler.handler
+      Role: !GetAtt CsvValidatorRole.Arn
+      Timeout: 30
+      MemorySize: 256
+      Code:
+        S3Bucket: !Ref ArtifactBucketName
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          VALIDATION_BUCKET: !Ref DataBucketName
+          VALIDATION_PREFIX: validation/
+  AllowS3InvokeValidator:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref CsvValidatorFunction
+      Action: lambda:InvokeFunction
+      Principal: s3.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+  CsvValidatorS3Trigger:
+    Type: Custom::HotelBookingS3Notification
+    DependsOn:
+      - AllowS3InvokeValidator
+      - CsvValidatorLogGroup
+      - NotificationConfigLogGroup
+    Properties:
+      ServiceToken: !GetAtt ConfigureS3NotificationFunction.Arn
+      BucketName: !Ref DataBucketName
+      LambdaArn: !GetAtt CsvValidatorFunction.Arn
+  ConfigureS3NotificationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: configure-csv-notification
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetBucketNotification
+                  - s3:PutBucketNotification
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${FunctionName}-notification-config:*"
+  ConfigureS3NotificationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${FunctionName}-notification-config"
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt ConfigureS3NotificationRole.Arn
+      Timeout: 60
+      Code:
+        ZipFile: |
+          import boto3
+          import cfnresponse
+          import json
+          s3 = boto3.client("s3")
+          def handler(event, context):
+              try:
+                  props = event["ResourceProperties"]
+                  bucket = props["BucketName"]
+                  if event["RequestType"] == "Delete":
+                      current = s3.get_bucket_notification_configuration(Bucket=bucket)
+                      lambdas = [item for item in current.get("LambdaFunctionConfigurations", [])
+                                 if item.get("Id") != "hotel-booking-csv-validator-incoming-csv"]
+                      s3.put_bucket_notification_configuration(
+                          Bucket=bucket,
+                          NotificationConfiguration={
+                              "LambdaFunctionConfigurations": lambdas,
+                              "QueueConfigurations": current.get("QueueConfigurations", []),
+                              "TopicConfigurations": current.get("TopicConfigurations", []),
+                              **({"EventBridgeConfiguration": current["EventBridgeConfiguration"]}
+                                 if "EventBridgeConfiguration" in current else {})
+                          })
+                  else:
+                      current = s3.get_bucket_notification_configuration(Bucket=bucket)
+                      lambdas = [item for item in current.get("LambdaFunctionConfigurations", [])
+                                 if item.get("Id") != "hotel-booking-csv-validator-incoming-csv"]
+                      lambdas.append({
+                          "Id": "hotel-booking-csv-validator-incoming-csv",
+                          "LambdaFunctionArn": props["LambdaArn"],
+                          "Events": ["s3:ObjectCreated:*"],
+                          "Filter": {"Key": {"FilterRules": [
+                              {"Name": "prefix", "Value": "incoming/"},
+                              {"Name": "suffix", "Value": ".csv"}
+                          ]}}
+                      })
+                      s3.put_bucket_notification_configuration(
+                          Bucket=bucket,
+                          NotificationConfiguration={
+                              "LambdaFunctionConfigurations": lambdas,
+                              "QueueConfigurations": current.get("QueueConfigurations", []),
+                              "TopicConfigurations": current.get("TopicConfigurations", []),
+                              **({"EventBridgeConfiguration": current["EventBridgeConfiguration"]}
+                                 if "EventBridgeConfiguration" in current else {})
+                          })
+                  cfnresponse.send(event, context, cfnresponse.SUCCESS, {})
+              except Exception as exc:
+                  cfnresponse.send(event, context, cfnresponse.FAILED, {}, reason=str(exc))
+  NotificationConfigLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${FunctionName}-notification-config"
+      RetentionInDays: 30
+Outputs:
+  FunctionArn:
+    Value: !GetAtt CsvValidatorFunction.Arn

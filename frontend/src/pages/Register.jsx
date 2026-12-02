@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 
 function getReturnPath(location) {
   return location.state?.from || sessionStorage.getItem('returnAfterAuth') || '';
@@ -41,6 +42,7 @@ export default function Register() {
         <label>Account type<select value={form.role} onChange={update('role')}><option value="customer">Customer</option><option value="staff">Hotel Staff</option></select></label>
         <button className="btn" type="submit">Create account</button>
       </form>
+      <GoogleAuthButton returnPath={getReturnPath(location)} />
       <p>Already have an account? <Link to="/login" state={{ from: getReturnPath(location) }}>Sign in</Link></p>
     </div>
   );

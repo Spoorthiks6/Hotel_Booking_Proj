@@ -7,6 +7,9 @@ export default function ManageBookings() {
   const { user } = useAuth();
   const [hotel, setHotel] = useState(null);
   const [bookings, setBookings] = useState([]);
+  const [cancellationRisks, setCancellationRisks] = useState({});
+  const [riskModelAvailable, setRiskModelAvailable] = useState(false);
+  const [riskError, setRiskError] = useState('');
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(null);
@@ -20,6 +23,24 @@ export default function ManageBookings() {
         params: filter === 'all' ? {} : { status: filter },
       });
       setBookings(data);
+      setCancellationRisks({});
+      setRiskError('');
+      if (data.length) {
+        try {
+          const riskResponse = await api.post(`/ml/hotels/${user.hotel}/cancellation-risk`, {
+            bookingIds: data.map((booking) => booking._id),
+          });
+          setRiskModelAvailable(riskResponse.data.modelAvailable);
+          setCancellationRisks(Object.fromEntries(
+            riskResponse.data.predictions.map((item) => [item.bookingId, item]),
+          ));
+        } catch {
+          setRiskModelAvailable(false);
+          setRiskError('Cancellation risk estimates are unavailable.');
+        }
+      } else {
+        setRiskModelAvailable(false);
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load bookings');
     }
@@ -66,6 +87,10 @@ export default function ManageBookings() {
       </div>
 
       {error && <p className="error">{error}</p>}
+      {riskError && <p className="muted">{riskError}</p>}
+      {!riskModelAvailable && bookings.length > 0 && !riskError && (
+        <p className="muted">Cancellation probability is unavailable until the model is trained.</p>
+      )}
 
       <div className="stats-grid stats-grid-compact">
         <div className="stat-card"><span>Total shown</span><strong>{bookings.length}</strong></div>
@@ -75,10 +100,10 @@ export default function ManageBookings() {
 
       <div className="table-wrap">
         <table className="table manage-bookings-table">
-          <thead><tr><th>Customer</th><th>Room</th><th>Stay</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Customer</th><th>Room</th><th>Stay</th><th>Total</th><th>Status</th><th>Cancellation risk</th><th>Actions</th></tr></thead>
           <tbody>
             {bookings.length === 0 ? (
-              <tr><td colSpan="6" className="empty-cell">No bookings found for this hotel.</td></tr>
+              <tr><td colSpan="7" className="empty-cell">No bookings found for this hotel.</td></tr>
             ) : bookings.map((b) => (
               <tr key={b._id}>
                 <td><strong>{b.customer?.name || 'Guest'}</strong><br /><span className="muted">{b.customer?.email || ''}</span></td>
@@ -86,6 +111,13 @@ export default function ManageBookings() {
                 <td>{b.checkIn ? new Date(b.checkIn).toLocaleDateString() : 'N/A'} → {b.checkOut ? new Date(b.checkOut).toLocaleDateString() : 'N/A'}<br /><span className="muted">{b.nights || 0} night(s)</span></td>
                 <td><strong>₹{b.totalPrice ?? 0}</strong></td>
                 <td><span className={b.status === 'confirmed' ? 'status-confirmed' : 'status-cancelled'}>{b.status || 'confirmed'}</span></td>
+                <td>
+                  {b.status !== 'confirmed'
+                    ? '—'
+                    : Number.isFinite(cancellationRisks[b._id]?.cancellationProbability)
+                      ? `${(cancellationRisks[b._id].cancellationProbability * 100).toFixed(1)}%`
+                      : 'Unavailable'}
+                </td>
                 <td>{b.status === 'confirmed' ? <button className="btn small danger" onClick={() => requestCancel(b)}>Cancel booking</button> : <span className="muted">No action</span>}</td>
               </tr>
             ))}

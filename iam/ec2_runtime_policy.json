@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOnlyHotelBookingRuntimeParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
+      "Resource": [
+        "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/hotel-booking/prod/MONGODB_URI",
+        "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/hotel-booking/prod/POSTGRES_PASSWORD",
+        "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/hotel-booking/prod/JWT_SECRET",
+        "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/hotel-booking/prod/GOOGLE_CLIENT_SECRET",
+        "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/hotel-booking/prod/AI_API_KEY"
+      ]
+    },
+    {
+      "Sid": "DecryptOnlyTheRuntimeSecretsKey",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "arn:aws:kms:REGION:ACCOUNT_ID:key/REPLACE_WITH_PARAMETER_STORE_KEY_ID"
+    }
+  ]
+}

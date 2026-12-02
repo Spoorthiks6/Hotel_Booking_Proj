@@ -1,0 +1,15 @@
+{
+  "concurrent_requests": 200,
+  "succeeded": 1,
+  "conflicts": 199,
+  "unexpected_responses": [],
+  "room_id": "6b0ee68160756c883e212148",
+  "check_in": "2027-03-10",
+  "check_out": "2027-03-12",
+  "active_matching_bookings_visible_to_test_user": 1,
+  "active_overlapping_bookings_in_mongodb": 1,
+  "date_locks_in_mongodb": 2,
+  "duplicate_lock_nights_in_mongodb": 0,
+  "unique_room_date_index_present": true,
+  "passed": true
+}

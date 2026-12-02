@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from '../components/ConfirmModal';
+import MLInsights from '../components/MLInsights';
 
 function todayString() {
   const d = new Date();
@@ -16,18 +17,44 @@ function addDays(dateString, days) {
 }
 function splitUrls(value) { return value.split(/\n|,/).map((x) => x.trim()).filter(Boolean); }
 function splitImageEntries(value) { return value.split(/\n/).map((x) => x.trim()).filter(Boolean); }
-async function filesToDataUrls(fileList) {
-  const files = Array.from(fileList || []);
-  const accepted = files.filter((file) => file.type.startsWith('image/'));
-  if (!accepted.length) return [];
-  const oversized = accepted.find((file) => file.size > 900 * 1024);
-  if (oversized) throw new Error('Please choose images smaller than 900 KB each.');
-  return Promise.all(accepted.map((file) => new Promise((resolve, reject) => {
+const LOCAL_MEDIA_FALLBACK = import.meta.env.VITE_LOCAL_MEDIA_FALLBACK === 'true';
+
+function fileToDataUrl(file) {
+  if (!file.type.startsWith('image/') || file.size > 900 * 1024) {
+    throw new Error('Local fallback accepts images smaller than 900 KB each.');
+  }
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
     reader.readAsDataURL(file);
-  })));
+  });
+}
+
+async function uploadImages(fileList, hotelId, scope, roomId) {
+  const images = [];
+  for (const file of Array.from(fileList || [])) {
+    const form = new FormData();
+    form.append('hotelId', hotelId);
+    form.append('scope', scope);
+    if (roomId) form.append('roomId', roomId);
+    form.append('file', file);
+    try {
+      const { data } = await api.post('/media/images', form);
+      images.push(data.image);
+    } catch (reason) {
+      if (
+        LOCAL_MEDIA_FALLBACK
+        && reason.response?.status === 503
+        && reason.response?.data?.detail === 'S3 storage is not configured'
+      ) {
+        images.push(await fileToDataUrl(file));
+      } else {
+        throw reason;
+      }
+    }
+  }
+  return images;
 }
 
 
@@ -75,24 +102,23 @@ export default function StaffHome() {
 
   async function appendHotelFiles(fileList) {
     try {
-      const urls = await filesToDataUrls(fileList);
-      if (urls.length) setHotelForm((prev) => ({ ...prev, images: [...splitImageEntries(prev.images), ...urls].join('\n') }));
-    } catch (err) { setError(err.message); }
+      const images = await uploadImages(fileList, hotelId, 'hotel');
+      if (images.length) setHotelForm((prev) => ({ ...prev, images: [...splitImageEntries(prev.images), ...images].join('\n') }));
+    } catch (err) { setError(err.response?.data?.detail || err.message || 'Image upload failed'); }
   }
 
   async function appendRoomFiles(fileList) {
     try {
-      const urls = await filesToDataUrls(fileList);
-      if (urls.length) setRoomForm((prev) => ({ ...prev, images: [...splitImageEntries(prev.images), ...urls].join('\n') }));
-    } catch (err) { setError(err.message); }
+      const images = await uploadImages(fileList, hotelId, 'room');
+      if (images.length) setRoomForm((prev) => ({ ...prev, images: [...splitImageEntries(prev.images), ...images].join('\n') }));
+    } catch (err) { setError(err.response?.data?.detail || err.message || 'Image upload failed'); }
   }
 
   async function appendEditingRoomFiles(roomId, fileList) {
     try {
-      const urls = await filesToDataUrls(fileList);
-      if (!urls.length) return;
-      setEditingRoom((prev) => ({ ...prev, [roomId]: { ...prev[roomId], images: [...splitImageEntries(prev[roomId].images), ...urls].join('\n') } }));
-    } catch (err) { setError(err.message); }
+      const images = await uploadImages(fileList, hotelId, 'room', roomId);
+      if (images.length) setEditingRoom((prev) => ({ ...prev, [roomId]: { ...prev[roomId], images: [...splitImageEntries(prev[roomId].images), ...images].join('\n') } }));
+    } catch (err) { setError(err.response?.data?.detail || err.message || 'Image upload failed'); }
   }
 
   async function createHotel(e) {
@@ -191,7 +217,7 @@ export default function StaffHome() {
           <label>Country<input placeholder="Country" value={hotelForm.country} onChange={(e) => setHotelForm({ ...hotelForm, country: e.target.value })} required /></label>
           <label>Address<input placeholder="Address" value={hotelForm.address} onChange={(e) => setHotelForm({ ...hotelForm, address: e.target.value })} /></label>
           <label>Amenities<textarea placeholder="Free WiFi, Pool, Breakfast" value={hotelForm.amenities} onChange={(e) => setHotelForm({ ...hotelForm, amenities: e.target.value })} /></label>
-          <div className="full-width">Hotel images<textarea placeholder="One image URL per line (optional)" value={hotelForm.images} onChange={(e) => setHotelForm({ ...hotelForm, images: e.target.value })} /><label className="file-upload-button"><span>＋ Choose hotel photos</span><input className="image-file-input" type="file" accept="image/*" multiple onChange={(e) => appendHotelFiles(e.target.files)} /></label><small>Upload images directly or paste image URLs. Uploaded images are stored with the hotel and shown to customers.</small></div>
+          <div className="full-width">Hotel images<textarea placeholder="One image URL per line (optional)" value={hotelForm.images} onChange={(e) => setHotelForm({ ...hotelForm, images: e.target.value })} /><small>Create the hotel first, then add private S3 photos from the hotel profile editor.</small></div>
           <label>Description<textarea placeholder="Describe your property" value={hotelForm.description} onChange={(e) => setHotelForm({ ...hotelForm, description: e.target.value })} rows="4" /></label>
           <button className="btn" type="submit">Create hotel</button>
         </form>
@@ -215,6 +241,12 @@ export default function StaffHome() {
         <Link className="btn" to="/staff/occupancy">Occupancy Dashboard</Link>
         <Link className="btn" to="/staff/trends">Booking Trends</Link>
         <Link className="btn" to="/staff/cancellations">Cancellation Analysis</Link>
+        <Link className="btn" to="/staff/ml-predictions">ML Predictions</Link>
+        <Link className="btn" to="/staff/pricing-suggestions">Pricing Suggestions</Link>
+        <Link className="btn" to="/staff/guest-segments">Guest Segments</Link>
+        <Link className="btn" to="/staff/ai-reports">AI Reports</Link>
+        <Link className="btn" to="/staff/upload-dataset">Upload Dataset</Link>
+        <Link className="btn" to="/staff/reports">Reports</Link>
       </div>
 
       <section className="staff-section-card">
@@ -229,7 +261,7 @@ export default function StaffHome() {
           <label className="full-width">Description<textarea value={hotelForm.description} onChange={(e) => setHotelForm({ ...hotelForm, description: e.target.value })} rows="4" /></label>
           <div className="full-width"><button className="btn" type="submit">Save hotel profile</button></div>
         </form>
-        {hotel.images?.length > 0 && <div className="staff-image-preview">{hotel.images.map((image, i) => <img key={`${image}-${i}`} src={image} alt={`Hotel gallery ${i + 1}`} />)}</div>}
+        {hotel.images?.length > 0 && <div className="staff-image-preview">{hotel.images.map((image, i) => <img key={`${image}-${i}`} src={hotel.imageUrls?.[i] || image} alt={`Hotel gallery ${i + 1}`} />)}</div>}
       </section>
 
       <section className="staff-section-card">
@@ -279,6 +311,8 @@ export default function StaffHome() {
           {overrides.length === 0 ? <tr><td colSpan="5" className="empty-cell">No manual overrides.</td></tr> : overrides.map((o) => <tr key={o._id}><td>{o.room ? `Room ${o.room.roomNumber}` : 'All rooms'}</td><td>{new Date(o.startDate).toLocaleDateString()} → {new Date(o.endDate).toLocaleDateString()}</td><td>{o.adjustmentType === 'percentage' ? `+${o.value}%` : `+₹${o.value}/night`}</td><td>{o.reason || '—'}</td><td><button className="btn small danger" onClick={() => requestDeleteOverride(o)}>Delete</button></td></tr>)}
         </tbody></table></div>
       </section>
+
+      <MLInsights hotelId={hotelId} rooms={rooms} />
 
       <section className="staff-section-card">
         <div className="section-heading-row"><div><span className="eyebrow">Operations</span><h2>Room × Date Calendar</h2></div></div>
