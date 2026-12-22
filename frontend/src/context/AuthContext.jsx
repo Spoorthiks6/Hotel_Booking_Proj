@@ -1,11 +1,14 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import api from '../api/axios'; // Make sure this points to your axios instance
+import api from '../api/axios';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [hotels, setHotels] = useState([]);
+  const [hotelsLoading, setHotelsLoading] = useState(false);
+  const [hotelsError, setHotelsError] = useState('');
 
   const completeOAuthLogin = useCallback(async (token) => {
     localStorage.setItem('token', token);
@@ -40,6 +43,66 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
+  useEffect(() => {
+    if (loading) return undefined;
+    if (!user || !['staff', 'admin'].includes(user.role)) {
+      setHotels([]);
+      setHotelsLoading(false);
+      setHotelsError('');
+      localStorage.removeItem('selectedHotelId');
+      return undefined;
+    }
+
+    let active = true;
+    setHotels([]);
+    setHotelsLoading(true);
+    setHotelsError('');
+    api.get('/users/hotels')
+      .then(({ data }) => {
+        if (!active) return;
+        const availableHotels = Array.isArray(data) ? data : [];
+        const preferredId = localStorage.getItem('selectedHotelId');
+        const selectedHotel = availableHotels.find((hotel) => hotel._id === preferredId)
+          || availableHotels.find((hotel) => hotel._id === user.hotel)
+          || availableHotels[0];
+        const updatedUser = { ...user, hotel: selectedHotel?._id || null };
+
+        setHotels(availableHotels);
+        setUser(updatedUser);
+        localStorage.setItem('userInfo', JSON.stringify(updatedUser));
+        if (selectedHotel) {
+          localStorage.setItem('selectedHotelId', selectedHotel._id);
+        } else {
+          localStorage.removeItem('selectedHotelId');
+        }
+      })
+      .catch((error) => {
+        if (!active) return;
+        setHotels([]);
+        setHotelsError(error.response?.data?.detail || 'Could not load your hotels. Refresh and try again.');
+      })
+      .finally(() => {
+        if (active) setHotelsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loading, user?.id, user?._id, user?.email, user?.role]);
+
+  const selectHotel = useCallback((hotelId) => {
+    const selectedHotel = hotels.find((hotel) => hotel._id === hotelId);
+    if (!selectedHotel) return;
+
+    localStorage.setItem('selectedHotelId', selectedHotel._id);
+    setUser((currentUser) => {
+      if (!currentUser) return currentUser;
+      const updatedUser = { ...currentUser, hotel: selectedHotel._id };
+      localStorage.setItem('userInfo', JSON.stringify(updatedUser));
+      return updatedUser;
+    });
+  }, [hotels]);
+
   // Login function
   const login = async (email, password) => {
     try {
@@ -57,9 +120,9 @@ export const AuthProvider = ({ children }) => {
       return { success: true, user: userData };
     } catch (error) {
       console.error('Login error:', error);
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Login failed. Please check your credentials.' 
+      return {
+        success: false,
+        message: error.response?.data?.detail || error.response?.data?.message || 'Login failed. Please check your credentials.'
       };
     }
   };
@@ -89,11 +152,23 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userInfo');
+    localStorage.removeItem('selectedHotelId');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading, completeOAuthLogin }}>
+    <AuthContext.Provider value={{
+      user,
+      login,
+      register,
+      logout,
+      loading,
+      completeOAuthLogin,
+      hotels,
+      hotelsLoading,
+      hotelsError,
+      selectHotel,
+    }}>
       {!loading && children}
     </AuthContext.Provider>
   );

@@ -2,8 +2,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, hotels, hotelsLoading, hotelsError, selectHotel } = useAuth();
   const navigate = useNavigate();
+  const canManageHotels = user?.role === 'staff' || user?.role === 'admin';
 
   return (
     <nav className="navbar">
@@ -23,6 +24,29 @@ export default function Navbar() {
             <Link to="/staff/upload-dataset">Upload Dataset</Link>
             <Link to="/staff/reports">Reports</Link>
           </>
+        )}
+        {canManageHotels && hotelsLoading && <span className="nav-hotel-status">Loading hotels…</span>}
+        {canManageHotels && !hotelsLoading && hotelsError && (
+          <span className="nav-hotel-status error" role="alert">{hotelsError}</span>
+        )}
+        {canManageHotels && !hotelsLoading && !hotelsError && hotels.length > 0 && (
+          <label className="hotel-selector">
+            <span className="sr-only">Select active hotel</span>
+            <select
+              aria-label="Select active hotel"
+              value={user.hotel || ''}
+              onChange={(event) => selectHotel(event.target.value)}
+            >
+              {hotels.map((hotel) => (
+                <option key={hotel._id} value={hotel._id}>
+                  {hotel.name}{hotel.location?.city ? ` — ${hotel.location.city}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {canManageHotels && !hotelsLoading && !hotelsError && hotels.length === 0 && (
+          <Link to="/staff">Set up hotel</Link>
         )}
         {!user && <Link to="/login">Login</Link>}
         {!user && <Link to="/register">Register</Link>}

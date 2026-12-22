@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 
 export default function AIAssistant() {
+  const { user, hotels, selectHotel } = useAuth();
   const [message, setMessage] = useState('');
   const [hotelId, setHotelId] = useState('');
   const [roomId, setRoomId] = useState('');
@@ -11,6 +13,11 @@ export default function AIAssistant() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const isStaff = user?.role === 'staff' || user?.role === 'admin';
+
+  useEffect(() => {
+    if (isStaff) setHotelId(user.hotel || '');
+  }, [isStaff, user?.hotel]);
 
   async function send(event) {
     event.preventDefault();
@@ -53,7 +60,24 @@ export default function AIAssistant() {
       {error && <p className="error">{error}</p>}
       <div className="chat-layout">
         <form className="staff-form-grid chat-filters" onSubmit={send}>
-          <label>Hotel ID<input value={hotelId} onChange={(event) => setHotelId(event.target.value)} /></label>
+          {isStaff ? (
+            <label>Hotel
+              <select
+                value={hotelId}
+                onChange={(event) => {
+                  setHotelId(event.target.value);
+                  selectHotel(event.target.value);
+                }}
+              >
+                <option value="">Select a hotel</option>
+                {hotels.map((hotel) => (
+                  <option key={hotel._id} value={hotel._id}>{hotel.name}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>Hotel ID<input value={hotelId} onChange={(event) => setHotelId(event.target.value)} /></label>
+          )}
           <label>Room ID<input value={roomId} onChange={(event) => setRoomId(event.target.value)} /></label>
           <label>City<input value={city} onChange={(event) => setCity(event.target.value)} /></label>
           <label>Check-in<input type="date" value={checkIn} onChange={(event) => setCheckIn(event.target.value)} /></label>

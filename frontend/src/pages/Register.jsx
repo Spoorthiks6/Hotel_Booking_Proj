@@ -25,7 +25,7 @@ export default function Register() {
       sessionStorage.removeItem('returnAfterAuth');
       navigate(returnPath || (result?.user?.role === 'staff' ? '/staff' : '/'), { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      setError(err.response?.data?.detail || err.response?.data?.message || 'Registration failed');
     }
   }
 
@@ -40,6 +40,7 @@ export default function Register() {
         <label>Email<input placeholder="you@example.com" type="email" value={form.email} onChange={update('email')} required /></label>
         <label>Password<input placeholder="At least 6 characters" type="password" value={form.password} onChange={update('password')} required /></label>
         <label>Account type<select value={form.role} onChange={update('role')}><option value="customer">Customer</option><option value="staff">Hotel Staff</option></select></label>
+        {form.role === 'staff' && <p className="muted">After creating a staff account, create your hotel from the staff dashboard. You can switch between hotels owned by your account there.</p>}
         <button className="btn" type="submit">Create account</button>
       </form>
       <GoogleAuthButton returnPath={getReturnPath(location)} />

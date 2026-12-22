@@ -59,7 +59,7 @@ async function uploadImages(fileList, hotelId, scope, roomId) {
 
 
 export default function StaffHome() {
-  const { user } = useAuth();
+  const { user, hotelsLoading, hotelsError } = useAuth();
   const [hotel, setHotel] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [overrides, setOverrides] = useState([]);
@@ -96,7 +96,16 @@ export default function StaffHome() {
     } catch (e) { setError(e.response?.data?.message || 'Failed to load calendar'); }
   }
 
-  useEffect(() => { if (hotelId) loadHotelData(hotelId).catch((e) => setError(e.response?.data?.message || 'Failed to load')); }, [hotelId]);
+  useEffect(() => {
+    setError('');
+    setHotel(null);
+    setRooms([]);
+    setOverrides([]);
+    setCalendar(null);
+    if (hotelId) {
+      loadHotelData(hotelId).catch((e) => setError(e.response?.data?.detail || e.response?.data?.message || 'Failed to load hotel'));
+    }
+  }, [hotelId]);
   useEffect(() => { if (hotelId && hotel) loadCalendar(hotelId); }, [hotelId, hotel, calendarFrom, calendarTo]);
 
 
@@ -206,10 +215,14 @@ export default function StaffHome() {
     const action = confirm?.action; setConfirm(null); if (action) await action();
   }
 
+  if (hotelsLoading) return <p className="container muted">Loading your hotels...</p>;
+  if (hotelsError) return <p className="container error" role="alert">{hotelsError}</p>;
+
   if (!hotelId) {
     return (
       <div className="form-page staff-create-page">
         <span className="eyebrow">Property setup</span><h2>Create your hotel</h2>
+        <p className="muted">No hotel is linked to this account yet. Create a property to enable staff bookings, dashboards, and pricing tools.</p>
         {error && <p className="error">{error}</p>}
         <form onSubmit={createHotel}>
           <label>Hotel name<input placeholder="Hotel name" value={hotelForm.name} onChange={(e) => setHotelForm({ ...hotelForm, name: e.target.value })} required /></label>
@@ -224,7 +237,11 @@ export default function StaffHome() {
       </div>
     );
   }
-  if (!hotel) return <p className="container muted">Loading hotel dashboard...</p>;
+  if (!hotel) {
+    return error
+      ? <p className="container error" role="alert">{error}</p>
+      : <p className="container muted">Loading hotel dashboard...</p>;
+  }
 
   return (
     <div className="dashboard-page">

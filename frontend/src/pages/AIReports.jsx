@@ -13,7 +13,7 @@ function addDays(days) {
 }
 
 export default function AIReports() {
-  const { user } = useAuth();
+  const { user, hotels, selectHotel } = useAuth();
   const [hotelId, setHotelId] = useState('');
   const [fromDate, setFromDate] = useState(addDays(-30));
   const [toDate, setToDate] = useState(today());
@@ -114,10 +114,24 @@ export default function AIReports() {
       {error && <p className="error">{error}</p>}
       <section className="staff-section-card">
         <form className="staff-form-grid" onSubmit={generateReport}>
-          <label>Hotel ID<input value={hotelId} onChange={(event) => setHotelId(event.target.value)} required /></label>
+          <label>Hotel
+            <select
+              value={hotelId}
+              onChange={(event) => {
+                setHotelId(event.target.value);
+                selectHotel(event.target.value);
+              }}
+              required
+            >
+              <option value="" disabled>Select a hotel</option>
+              {hotels.map((hotel) => (
+                <option key={hotel._id} value={hotel._id}>{hotel.name}</option>
+              ))}
+            </select>
+          </label>
           <label>From<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} required /></label>
           <label>To<input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} required /></label>
-          <div className="full-width"><button className="btn" type="submit" disabled={loading}>{loading ? 'Generating…' : 'Generate analytics report'}</button></div>
+          <div className="full-width"><button className="btn" type="submit" disabled={loading || !hotelId}>{loading ? 'Generating…' : 'Generate analytics report'}</button></div>
         </form>
         {report && <pre className="ai-output">{report}</pre>}
       </section>
