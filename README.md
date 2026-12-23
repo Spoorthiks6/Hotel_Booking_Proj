@@ -83,7 +83,7 @@ Start with the [documentation index](docs/README.md). Key guides:
 
 ## Verification status and limitations
 
-The latest RBAC validation reports 57 Python tests passed and 1 skipped (with 2 dependency deprecation warnings), plus a successful frontend production build. A separate recorded booking test completed 200 concurrent requests with 1 booking success, 199 HTTP 409 conflicts, and no duplicate locked nights. These are local test results, not a production capacity guarantee.
+The latest RBAC validation reports 61 Python tests passed (with 3 dependency deprecation/future warnings), plus a successful frontend production build. A separate recorded booking test completed 200 concurrent requests with 1 booking success, 199 HTTP 409 conflicts, and no duplicate locked nights. These are local test results, not a production capacity guarantee.
 
 Only the private S3 data bucket and CSV-validation Lambda slice is documented as deployed and verified in AWS. EC2, MongoDB Atlas, application IAM, HTTPS, CloudWatch alarms, and budget notifications are not deployed. Live AI-provider calls, Google OAuth, and the PostgreSQL/Compose live integration were not verified in the recorded test environment. See the [testing report](docs/testing_report.md) and [AWS guide](docs/aws_documentation.md) for the full scope.
 

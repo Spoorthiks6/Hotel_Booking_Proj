@@ -10,10 +10,10 @@ current worktree; only the limited S3/CSV-validator slice is deployed in AWS.
 
 | Area | Result |
 |---|---|
-| Complete Python suite for this RBAC update (Python 3.14) | 57 passed, 1 skipped; 2 dependency deprecation warnings |
+| Complete Python suite for this RBAC update (Python 3.14) | 61 passed; 3 dependency deprecation/future warnings |
 | Frontend production build for this RBAC update | Passed; Vite reports the existing large-chunk advisory |
 | Private S3 media/report unit tests (mock S3) | Passed as part of the Python suite |
-| PySpark monthly ETL | A prior Python 3.12 run reported 4 tests passed; the optional Spark dependency was not installed in the current validation environment |
+| PySpark monthly ETL | 4 tests passed, including invalid dates, duplicate IDs, PII exclusion, and cancellation handling |
 | Shell syntax, IAM/CloudWatch JSON, Lambda Python compile, YAML syntax, and Markdown local links | Passed in the prior infrastructure validation |
 | `git diff --check` | Passed for this RBAC update |
 | Compose CLI validation | Not run; Docker CLI unavailable in this environment |
