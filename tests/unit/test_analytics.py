@@ -4,7 +4,7 @@ from bson import ObjectId
 from fastapi.testclient import TestClient
 
 from app.database.postgres import get_postgres_connection
-from tests.conftest import register
+from tests.conftest import assign_hotel_access, register
 
 
 class FakeResult:
@@ -39,6 +39,7 @@ def _create_staff_hotel(client, database, email):
             "location": {"city": "Test", "country": "Test"},
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     return hotel_id, token
 
 
@@ -57,6 +58,7 @@ def test_revenue_dashboard_uses_inclusive_from_to_query_and_checks_owner(api) ->
             "location": {"city": "Test", "country": "Test"},
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     database.rooms.insert_one(
         {
             "_id": room_id,

@@ -42,8 +42,11 @@ export default function OAuthCallback() {
       .then((user) => {
         const returnPath = getSafeReturnPath(sessionStorage.getItem('returnAfterAuth'));
         sessionStorage.removeItem('returnAfterAuth');
+        const defaultPath = ['admin', 'head_admin'].includes(user.role)
+          ? '/staff/access'
+          : (user.role === 'staff' ? '/staff' : '/');
         navigate(
-          returnPath || (user.role === 'staff' || user.role === 'admin' ? '/staff' : '/'),
+          returnPath || defaultPath,
           { replace: true },
         );
       })

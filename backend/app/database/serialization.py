@@ -29,6 +29,8 @@ def public_user(user: dict[str, Any]) -> dict[str, Any]:
         "email": user["email"],
         "role": user["role"],
         "hotel": str(user["hotel"]) if user.get("hotel") else None,
+        "allHotelsAccess": bool(user.get("allHotelsAccess", False)),
+        "isActive": user.get("isActive", True) is True,
     }
 
 

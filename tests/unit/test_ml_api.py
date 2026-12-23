@@ -5,7 +5,7 @@ from bson import ObjectId
 from app.config import settings
 from app.ml.features import CANCELLATION_FEATURES, GUEST_CLUSTER_FEATURES
 from app.routers import ml as ml_router
-from tests.conftest import register
+from tests.conftest import assign_hotel_access, register
 
 
 def _create_staff_hotel(client, database, email):
@@ -20,6 +20,7 @@ def _create_staff_hotel(client, database, email):
             "starRating": 4,
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     return hotel_id, token
 
 

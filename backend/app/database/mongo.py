@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import Request
 from pymongo.database import Database
 
@@ -39,3 +41,34 @@ def create_indexes(database: Database) -> None:
     database["priceoverrides"].create_index(
         [("hotel", 1), ("startDate", 1), ("endDate", 1)]
     )
+    assignments = database["staff_hotel_assignments"]
+    assignments.create_index(
+        [("staffUserId", 1), ("hotelId", 1)],
+        unique=True,
+    )
+    assignments.create_index([("hotelId", 1), ("staffUserId", 1)])
+    audit = database["access_audit"]
+    audit.create_index([("createdAt", -1)])
+    audit.create_index([("subjectUserId", 1), ("createdAt", -1)])
+    _backfill_legacy_staff_ownership(database)
+
+
+def _backfill_legacy_staff_ownership(database: Database) -> None:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    for staff in database.users.find({"role": "staff"}, {"_id": 1}):
+        for hotel in database.hotels.find(
+            {"owner": staff["_id"]},
+            {"_id": 1},
+        ):
+            database["staff_hotel_assignments"].update_one(
+                {"staffUserId": staff["_id"], "hotelId": hotel["_id"]},
+                {
+                    "$setOnInsert": {
+                        "assignedByUserId": None,
+                        "source": "legacy_owner",
+                        "createdAt": now,
+                        "isActive": True,
+                    }
+                },
+                upsert=True,
+            )

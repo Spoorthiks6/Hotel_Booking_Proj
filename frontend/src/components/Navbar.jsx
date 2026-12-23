@@ -4,7 +4,8 @@ import { useAuth } from '../context/AuthContext';
 export default function Navbar() {
   const { user, logout, hotels, hotelsLoading, hotelsError, selectHotel } = useAuth();
   const navigate = useNavigate();
-  const canManageHotels = user?.role === 'staff' || user?.role === 'admin';
+  const canManageHotels = ['staff', 'admin', 'head_admin'].includes(user?.role);
+  const canManageStaff = ['admin', 'head_admin'].includes(user?.role);
 
   return (
     <nav className="navbar">
@@ -13,7 +14,7 @@ export default function Navbar() {
         <Link to="/">Search</Link>
         {user?.role === 'customer' && <Link to="/my-bookings">My Bookings</Link>}
         {user && <Link to="/assistant">AI Assistant</Link>}
-        {user && (user.role === 'staff' || user.role === 'admin') && (
+        {user && canManageHotels && (
           <>
             <Link to="/staff">Staff Dashboard</Link>
             <Link to="/staff/bookings">Manage Bookings</Link>
@@ -25,6 +26,7 @@ export default function Navbar() {
             <Link to="/staff/reports">Reports</Link>
           </>
         )}
+        {canManageStaff && <Link to="/staff/access">Staff Access</Link>}
         {canManageHotels && hotelsLoading && <span className="nav-hotel-status">Loading hotels…</span>}
         {canManageHotels && !hotelsLoading && hotelsError && (
           <span className="nav-hotel-status error" role="alert">{hotelsError}</span>

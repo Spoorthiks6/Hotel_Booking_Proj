@@ -45,7 +45,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     if (loading) return undefined;
-    if (!user || !['staff', 'admin'].includes(user.role)) {
+    if (!user || !['staff', 'admin', 'head_admin'].includes(user.role)) {
       setHotels([]);
       setHotelsLoading(false);
       setHotelsError('');
@@ -128,9 +128,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Register function
-  const register = async (name, email, password, role) => {
+  const register = async (name, email, password) => {
     try {
-      const response = await api.post('/auth/register', { name, email, password, role });
+      const response = await api.post('/auth/register', { name, email, password });
       const { token, user: userData } = response.data;
 
       // Save token and user details to localStorage

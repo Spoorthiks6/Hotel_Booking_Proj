@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
 
-from tests.conftest import register
+from tests.conftest import assign_hotel_access, register
 
 
 def _hotel_and_room(database, owner_id):
@@ -16,6 +16,7 @@ def _hotel_and_room(database, owner_id):
             "reviewCount": 0,
         }
     ).inserted_id
+    assign_hotel_access(database, owner_id, hotel_id)
     room_id = database.rooms.insert_one(
         {
             "hotel": hotel_id,

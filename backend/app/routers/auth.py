@@ -118,6 +118,7 @@ def _get_or_create_google_user(
         "googleId": google_id,
         "role": "customer",
         "hotel": None,
+        "isActive": True,
         "createdAt": now,
         "updatedAt": now,
     }
@@ -145,8 +146,9 @@ def register(payload: RegisterRequest, database: Database = Depends(get_database
         "name": payload.name,
         "email": email,
         "passwordHash": hash_password(payload.password),
-        "role": payload.role,
+        "role": "customer",
         "hotel": None,
+        "isActive": True,
         "createdAt": now,
         "updatedAt": now,
     }
@@ -162,7 +164,7 @@ def register(payload: RegisterRequest, database: Database = Depends(get_database
 def login(payload: LoginRequest, database: Database = Depends(get_database)) -> dict:
     email = str(payload.email).strip().lower()
     user = database.users.find_one({"email": email})
-    if user is None:
+    if user is None or user.get("isActive", True) is not True:
         raise HTTPException(status_code=401, detail="Invalid email or password")
     stored_hash = user.get("passwordHash") or user.get("password", "")
     if not verify_password(payload.password, stored_hash):
@@ -212,6 +214,8 @@ async def google_callback(
         return _oauth_error_redirect("invalid_profile")
     except GoogleAccountConflict:
         return _oauth_error_redirect("account_conflict")
+    if user.get("isActive", True) is not True:
+        return _oauth_error_redirect("account_inactive")
 
     access_token = create_access_token(user)
     fragment = urlencode({"access_token": access_token})

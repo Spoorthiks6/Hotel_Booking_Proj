@@ -118,8 +118,23 @@ def create_hotel(
     hotel.update({"avgRating": 0.0, "reviewCount": 0, "createdAt": now, "updatedAt": now})
     result = database.hotels.insert_one(hotel)
     hotel["_id"] = result.inserted_id
-    if user["role"] == "staff" and not user.get("hotel"):
-        database.users.update_one({"_id": user["_id"]}, {"$set": {"hotel": result.inserted_id}})
+    if user["role"] == "staff":
+        database["staff_hotel_assignments"].update_one(
+            {"staffUserId": user["_id"], "hotelId": result.inserted_id},
+            {
+                "$setOnInsert": {
+                    "assignedByUserId": user["_id"],
+                    "source": "self_created_hotel",
+                    "createdAt": now,
+                }
+            },
+            upsert=True,
+        )
+        if not user.get("hotel"):
+            database.users.update_one(
+                {"_id": user["_id"]},
+                {"$set": {"hotel": result.inserted_id}},
+            )
     return serialize_with_image_urls(hotel)
 
 

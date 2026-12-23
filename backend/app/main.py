@@ -17,6 +17,7 @@ from app.database.mongo import create_indexes
 from app.routers import (
     analytics,
     ai,
+    access,
     auth,
     bookings,
     hotels,
@@ -84,6 +85,7 @@ def create_app(database=None) -> FastAPI:
     register_error_handlers(application)
     for api_router in (
         auth.router,
+        access.router,
         users.router,
         hotels.router,
         rooms.router,

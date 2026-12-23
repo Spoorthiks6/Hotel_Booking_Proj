@@ -2,7 +2,7 @@ from datetime import datetime
 
 from bson import ObjectId
 
-from tests.conftest import register
+from tests.conftest import assign_hotel_access, register
 
 
 def test_room_mutations_advance_updated_at_for_incremental_analytics(api) -> None:
@@ -19,6 +19,7 @@ def test_room_mutations_advance_updated_at_for_incremental_analytics(api) -> Non
             "location": {"city": "Test", "country": "Test"},
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     database.rooms.insert_one(
         {
             "_id": room_id,

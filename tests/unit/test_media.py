@@ -2,7 +2,7 @@ from bson import ObjectId
 
 from app.config import settings
 from app.services import object_storage
-from tests.conftest import register
+from tests.conftest import assign_hotel_access, register
 
 
 class FakeS3:
@@ -36,6 +36,7 @@ def test_staff_image_upload_uses_private_s3_and_returns_temporary_url(api, monke
     database.hotels.insert_one(
         {"_id": hotel_id, "owner": ObjectId(staff["id"]), "images": []}
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     fake_s3 = FakeS3()
     monkeypatch.setattr(settings, "s3_bucket", "private-test-bucket")
     monkeypatch.setattr(object_storage, "_client", lambda: fake_s3)
@@ -74,6 +75,7 @@ def test_media_upload_enforces_staff_role_and_hotel_ownership(api, monkeypatch):
     database.hotels.insert_one(
         {"_id": hotel_id, "owner": ObjectId(owner["id"]), "images": []}
     )
+    assign_hotel_access(database, ObjectId(owner["id"]), hotel_id)
     monkeypatch.setattr(settings, "s3_bucket", "private-test-bucket")
     monkeypatch.setattr(object_storage, "_client", lambda: FakeS3())
 
@@ -107,6 +109,7 @@ def test_image_references_cannot_be_attached_across_hotel_boundaries(api, monkey
             "images": [],
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     monkeypatch.setattr(settings, "s3_bucket", "private-test-bucket")
 
     response = client.put(
@@ -126,6 +129,7 @@ def test_image_upload_rejects_mime_content_mismatch(api, monkeypatch):
     database.hotels.insert_one(
         {"_id": hotel_id, "owner": ObjectId(staff["id"]), "images": []}
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     monkeypatch.setattr(settings, "s3_bucket", "private-test-bucket")
     fake_s3 = FakeS3()
     monkeypatch.setattr(object_storage, "_client", lambda: fake_s3)
@@ -158,6 +162,7 @@ def test_report_storage_round_trip_stays_with_hotel_owner(api, monkeypatch):
             "location": {"city": "Mumbai"},
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     monkeypatch.setattr(settings, "s3_bucket", "private-test-bucket")
     fake_s3 = FakeS3()
     monkeypatch.setattr(object_storage, "_client", lambda: fake_s3)

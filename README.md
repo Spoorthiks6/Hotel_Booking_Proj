@@ -1,11 +1,12 @@
 # Hotel Booking & Dynamic Pricing Platform
 
-A full-stack hotel discovery and booking application with customer, hotel-staff, and administrator workflows. The frontend is built with React/Vite; the API uses FastAPI; MongoDB stores operational records and PostgreSQL stores analytics projections.
+A full-stack hotel discovery and booking application with customer, hotel-staff, admin, and head-admin workflows. The frontend is built with React/Vite; the API uses FastAPI; MongoDB stores operational records and PostgreSQL stores analytics projections.
 
 ## Features
 
 - **Hotel booking:** search hotels, check room availability and prices, create or cancel bookings, and review completed stays.
-- **Staff operations:** manage owned hotels, rooms, inventory blocks, bookings, price overrides, and review content.
+- **Role-based access:** public registration creates customers only; administrators create staff and assign hotels; head admins manage administrator roles and global staff access, with changes recorded in an audit log.
+- **Staff operations:** manage assigned hotels, rooms, inventory blocks, bookings, price overrides, and review content.
 - **Booking integrity:** unique MongoDB `(room, date)` locks prevent overlapping reservations for the same room-night under concurrent requests.
 - **Analytics:** a polling ETL worker incrementally projects booking and room data from MongoDB into PostgreSQL for staff dashboards.
 - **Machine learning:** staff-facing ADR price suggestions, cancellation-risk estimates, and exploratory guest segments. The documented experiment uses synthetic data and is not production evidence.
@@ -73,6 +74,7 @@ Start with the [documentation index](docs/README.md). Key guides:
 
 - [Project proposal](docs/project_proposal.md) and [software requirements](docs/software_requirements_specification.md)
 - [System architecture](docs/system_architecture.md) and [database design](docs/database_design.md)
+- [Role-based access management](docs/access_management.md)
 - [Data engineering](docs/data_engineering_documentation.md) and [dataset documentation](docs/dataset_documentation.md)
 - [Machine learning](docs/ml_documentation.md) and [AI / responsible AI](docs/ai_documentation.md)
 - [AWS deployment and operations](docs/aws_documentation.md)
@@ -81,7 +83,7 @@ Start with the [documentation index](docs/README.md). Key guides:
 
 ## Verification status and limitations
 
-The recorded test run reports 56 Python tests passed (with 3 dependency/compatibility warnings) and a successful frontend production build. A separate recorded booking test completed 200 concurrent requests with 1 booking success, 199 HTTP 409 conflicts, and no duplicate locked nights. These are local test results, not a production capacity guarantee.
+The latest RBAC validation reports 57 Python tests passed and 1 skipped (with 2 dependency deprecation warnings), plus a successful frontend production build. A separate recorded booking test completed 200 concurrent requests with 1 booking success, 199 HTTP 409 conflicts, and no duplicate locked nights. These are local test results, not a production capacity guarantee.
 
 Only the private S3 data bucket and CSV-validation Lambda slice is documented as deployed and verified in AWS. EC2, MongoDB Atlas, application IAM, HTTPS, CloudWatch alarms, and budget notifications are not deployed. Live AI-provider calls, Google OAuth, and the PostgreSQL/Compose live integration were not verified in the recorded test environment. See the [testing report](docs/testing_report.md) and [AWS guide](docs/aws_documentation.md) for the full scope.
 

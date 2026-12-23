@@ -19,9 +19,11 @@ validation summaries to S3.
 
 | Class | Permissions |
 |---|---|
-| Customer | Register/sign in, search, inspect prices/availability, manage own bookings and reviews, ask supported AI questions |
-| Staff | Customer capabilities as applicable, plus management and analytics restricted to owned hotels |
-| Admin | Administrative capabilities enforced by API role checks |
+| Customer | Register/sign in, search, inspect prices/availability, manage only own bookings and reviews, ask supported AI questions |
+| Staff | Manage only assigned hotels, including their rooms, bookings, pricing, analytics, uploads, ML, reports, and hotel-scoped AI tools |
+| Staff with all-hotels access | Staff capabilities across all hotels; cannot manage user accounts |
+| Admin | Manage all hotels and create, assign, and deactivate staff accounts |
+| Head admin | Admin capabilities plus create admins, change roles, grant/revoke staff all-hotels access, and deactivate admins |
 | Operator | Deploy/configure infrastructure and runtime secrets; not an application role |
 
 ## 4. Functional requirements
@@ -31,7 +33,22 @@ validation summaries to S3.
 - **FR-01:** Users can authenticate with password-based sign-in; Google OIDC
   sign-in is optional when configured.
 - **FR-02:** The API enforces authenticated roles and property ownership on
-  protected operations; frontend route guards are supplemental only.
+  protected operations; frontend route guards are supplemental only. The
+  current role and account status are reloaded from MongoDB for each request.
+- **FR-02a:** Public password and Google registration create customers only;
+  role assignment is restricted to the access-management API.
+- **FR-02b:** Staff hotel access is granted through explicit assignments, with
+  existing staff-owned hotels backfilled on startup. A head-admin-only flag
+  grants staff access to every hotel.
+- **FR-02c:** Only head admins can create admins, change roles, or grant/revoke
+  all-hotels access. Actors cannot change their own role, and the last active
+  head admin cannot be changed to another role or deactivated.
+- **FR-02d:** Access changes are audited with actor, subject, action, changed
+  values, and timestamp. The first head admin is created by a CLI bootstrap,
+  never a public endpoint.
+- **FR-02e:** Hotel assignments are enforced consistently across management,
+  booking operations, analytics, media/dataset uploads, ML, reports, and
+  hotel-scoped AI features.
 
 ### Booking and hotel operations
 
@@ -73,6 +90,9 @@ validation summaries to S3.
 - **FR-17:** The AWS Lambda validates S3 CSV objects under `incoming/` up to
   25 MiB and writes summaries under `validation/`; it does not persist rows
   into the application databases.
+- **FR-18:** Admins and head admins can create staff accounts, assign or remove
+  hotel access, and deactivate staff; head admins can additionally create
+  admins and manage roles/global staff access.
 
 ## 5. Non-functional requirements
 

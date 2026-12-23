@@ -13,8 +13,10 @@ erDiagram
         string name
         string email UK
         string passwordHash
-        string role
+        string role "customer, staff, admin, head_admin"
         ObjectId hotel FK
+        boolean allHotelsAccess
+        boolean isActive
     }
     HOTELS {
         ObjectId _id PK
@@ -66,6 +68,24 @@ erDiagram
         string adjustmentType
         decimal value
     }
+    STAFF_HOTEL_ASSIGNMENTS {
+        ObjectId _id PK
+        ObjectId staffUserId FK
+        ObjectId hotelId FK
+        ObjectId assignedByUserId FK
+        datetime createdAt
+        boolean isActive
+        datetime revokedAt
+        ObjectId revokedByUserId FK
+    }
+    ACCESS_AUDIT {
+        ObjectId _id PK
+        ObjectId actorUserId FK "nullable for bootstrap"
+        ObjectId subjectUserId FK
+        string action
+        object changes
+        datetime createdAt
+    }
     USERS ||--o{ HOTELS : owns
     HOTELS ||--o{ ROOMS : contains
     HOTELS ||--o{ BOOKINGS : records
@@ -78,6 +98,10 @@ erDiagram
     HOTELS ||--o{ REVIEWS : receives
     HOTELS ||--o{ PRICE_OVERRIDES : adjusts
     ROOMS ||--o{ PRICE_OVERRIDES : optional_room_scope
+    USERS ||--o{ STAFF_HOTEL_ASSIGNMENTS : assigned_staff
+    HOTELS ||--o{ STAFF_HOTEL_ASSIGNMENTS : assigned_hotel
+    USERS ||--o{ ACCESS_AUDIT : access_actor
+    USERS ||--o{ ACCESS_AUDIT : access_subject
 ```
 
 ### Constraints and indexes
@@ -91,6 +115,13 @@ erDiagram
 - Booking/room timestamps and creation dates support ETL polling and query
   paths; additional indexes support booking ownership, status, and date lookup.
 - `priceoverrides` keeps the legacy Mongoose collection name.
+- `staff_hotel_assignments` has a unique `(staffUserId, hotelId)` index. Startup
+  idempotently backfills assignments for existing staff-owned hotels; the
+  original `hotels.owner` data is retained. Revoked assignment rows are marked
+  inactive instead of deleted, so startup backfill cannot restore revoked access.
+- `access_audit` indexes creation time and subject/time for recent audit views.
+  User activity and global access are stored on `users.isActive` and
+  `users.allHotelsAccess`; admin roles have global hotel access by role.
 
 ## PostgreSQL analytics projection
 

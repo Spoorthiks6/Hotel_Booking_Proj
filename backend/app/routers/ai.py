@@ -4,7 +4,7 @@ from typing import Any
 from uuid import uuid4
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from psycopg import Connection
 from pymongo.database import Database
 
@@ -28,7 +28,7 @@ from app.schemas.ai import (
     ReportRequest,
     ReviewReplyRequest,
 )
-from app.services.ownership import assert_owns_hotel
+from app.services.ownership import accessible_hotel_ids, assert_owns_hotel
 from app.services.object_storage import get_json, put_json
 from app.utils.auth import get_current_user, require_roles
 
@@ -226,12 +226,7 @@ def list_reports(
         return {"stored": False, "reports": []}
 
     query = {}
-    if user["role"] != "admin":
-        hotel_ids = [
-            hotel["_id"]
-            for hotel in database.hotels.find({"owner": user["_id"]}, {"_id": 1})
-        ]
-        query["hotel"] = {"$in": hotel_ids}
+    query["hotel"] = {"$in": accessible_hotel_ids(database, user)}
 
     reports = []
     for metadata in database.ai_reports.find(query).sort("createdAt", -1).limit(20):
@@ -365,8 +360,11 @@ def guest_summary(
 @router.post("/datasets/validate")
 async def validate_dataset(
     file: UploadFile = File(...),
+    hotelId: str = Form(...),
     user: dict = Depends(require_roles("staff", "admin")),
+    database: Database = Depends(get_database),
 ) -> dict[str, Any]:
+    assert_owns_hotel(database, hotelId, user)
     if not allow_request(str(user["_id"])):
         raise HTTPException(status_code=429, detail="AI request rate limit exceeded")
     if not file.filename.lower().endswith(".csv"):

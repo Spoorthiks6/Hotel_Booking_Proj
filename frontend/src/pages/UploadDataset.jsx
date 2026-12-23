@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 
 export default function UploadDataset() {
+  const { user } = useAuth();
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -15,6 +17,7 @@ export default function UploadDataset() {
     setResult(null);
     const form = new FormData();
     form.append('file', file);
+    form.append('hotelId', user.hotel || '');
     try {
       const { data } = await api.post('/ai/datasets/validate', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -36,7 +39,8 @@ export default function UploadDataset() {
       <section className="staff-section-card">
         <form className="staff-form-grid" onSubmit={upload}>
           <label className="full-width">CSV file (maximum 5 MB)<input type="file" accept=".csv,text/csv" onChange={(event) => setFile(event.target.files?.[0] || null)} /></label>
-          <div className="full-width"><button className="btn" type="submit" disabled={!file || loading}>{loading ? 'Validating…' : 'Validate CSV'}</button></div>
+          <div className="full-width"><button className="btn" type="submit" disabled={!file || !user.hotel || loading}>{loading ? 'Validating…' : 'Validate CSV'}</button></div>
+          {!user.hotel && <p className="muted full-width">Select an assigned hotel before validating a dataset.</p>}
         </form>
         {result && (
           <div className="dataset-result">

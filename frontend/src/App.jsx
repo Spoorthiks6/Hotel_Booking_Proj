@@ -20,6 +20,7 @@ import AIAssistant from './pages/AIAssistant';
 import AIReports from './pages/AIReports';
 import UploadDataset from './pages/UploadDataset';
 import Reports from './pages/Reports';
+import StaffAccess from './pages/StaffAccess';
 
 export default function App() {
   return (
@@ -45,6 +46,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={['staff', 'admin']}>
                 <StaffHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/staff/access"
+            element={
+              <ProtectedRoute roles={['admin']}>
+                <StaffAccess />
               </ProtectedRoute>
             }
           />

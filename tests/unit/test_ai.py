@@ -2,7 +2,7 @@ from bson import ObjectId
 
 from app.config import settings
 from app.database.postgres import get_postgres_connection
-from tests.conftest import register
+from tests.conftest import assign_hotel_access, register
 
 
 class FakeReportConnection:
@@ -133,7 +133,12 @@ def test_ai_customer_bookings_do_not_expose_guest_pii(api, monkeypatch) -> None:
 
 def test_dataset_validation_accepts_synthetic_and_rejects_missing_columns(api) -> None:
     client, database = api
-    _, token = register(client, "ai-upload-staff@example.com", role="staff")
+    staff, token = register(client, "ai-upload-staff@example.com", role="staff")
+    hotel_id = ObjectId()
+    database.hotels.insert_one(
+        {"_id": hotel_id, "name": "Upload Hotel", "owner": ObjectId(staff["id"])}
+    )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
 
     response = client.post(
         "/api/ai/datasets/validate",
@@ -148,6 +153,7 @@ def test_dataset_validation_accepts_synthetic_and_rejects_missing_columns(api) -
                 "text/csv",
             )
         },
+        data={"hotelId": str(hotel_id)},
         headers={"Authorization": f"Bearer {token}"},
     )
 
@@ -172,6 +178,7 @@ def test_review_reply_is_human_review_only_and_untrusted_text_is_redacted(api, m
             "location": {"city": "Jaipur"},
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     database.reviews.insert_one(
         {
             "_id": review_id,
@@ -207,6 +214,7 @@ def test_ai_report_is_built_only_from_verified_analytics_context(api, monkeypatc
             "location": {"city": "Mumbai"},
         }
     )
+    assign_hotel_access(database, ObjectId(staff["id"]), hotel_id)
     monkeypatch.setattr(settings, "ai_api_key", "")
     connection = FakeReportConnection()
     client.app.dependency_overrides[get_postgres_connection] = lambda: connection

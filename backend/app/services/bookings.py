@@ -8,6 +8,7 @@ from pymongo.errors import BulkWriteError, DuplicateKeyError, PyMongoError
 from pymongo import ReturnDocument
 
 from app.database.serialization import serialize
+from app.services.ownership import assert_owns_hotel
 from app.services.pricing import quote_stay
 from app.utils.dates import stay_nights, today_utc, utc_midnight
 
@@ -106,13 +107,8 @@ def cancel_booking(
     if booking is None:
         raise HTTPException(status_code=404, detail="Booking not found")
     is_customer = booking["customer"] == user["_id"]
-    is_admin = user["role"] == "admin"
-    is_staff_owner = (
-        user["role"] == "staff"
-        and database.hotels.find_one({"_id": booking["hotel"], "owner": user["_id"]}) is not None
-    )
-    if not (is_customer or is_admin or is_staff_owner):
-        raise HTTPException(status_code=403, detail="Not authorized to cancel this booking")
+    if not is_customer:
+        assert_owns_hotel(database, booking["hotel"], user)
     if booking["status"] == "cancelled":
         raise HTTPException(status_code=400, detail="Booking is already cancelled")
 

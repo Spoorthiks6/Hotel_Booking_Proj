@@ -11,7 +11,13 @@ from app.config import settings
 from app.database.mongo import get_database
 
 bearer_scheme = HTTPBearer(auto_error=False)
-ROLES = {"customer", "staff", "admin"}
+ROLES = {"customer", "staff", "admin", "head_admin"}
+ROLE_ACCESS = {
+    "customer": {"customer"},
+    "staff": {"staff", "admin", "head_admin"},
+    "admin": {"admin", "head_admin"},
+    "head_admin": {"head_admin"},
+}
 
 
 def hash_password(password: str) -> str:
@@ -65,6 +71,8 @@ def get_current_user(
     user = database.users.find_one({"_id": ObjectId(subject)})
     if user is None:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
+    if user.get("isActive", True) is not True:
+        raise HTTPException(status_code=401, detail="Account is inactive")
     return user
 
 
@@ -74,7 +82,8 @@ def require_roles(*roles: str):
         raise ValueError(f"Unknown role(s): {', '.join(sorted(invalid))}")
 
     def role_dependency(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-        if user["role"] not in roles:
+        allowed_roles = set().union(*(ROLE_ACCESS[role] for role in roles))
+        if user["role"] not in allowed_roles:
             raise HTTPException(status_code=403, detail="Not authorized for this action")
         return user
 

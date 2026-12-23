@@ -543,6 +543,41 @@ h3 { margin-top: 28px; font-size: 1.18rem; letter-spacing: -.01em; }
 .image-file-input.compact { padding:6px; font-size:.75rem; max-width:190px; }
 .staff-image-preview img { background:#e2e8f0; }
 
+.access-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:18px 0; }
+.access-summary article { display:flex; flex-direction:column; gap:6px; padding:18px; border:1px solid var(--border); border-radius:14px; background:#fff; box-shadow:var(--shadow); }
+.access-summary span { color:#64748b; font-size:.85rem; }
+.access-summary strong { font-size:1.55rem; }
+.access-create-form select[multiple] { min-height:104px; }
+.access-section-heading, .access-account-header, .access-audit-entry { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.access-section-heading h3 { margin-top:0; }
+.access-account-list, .access-audit-list { display:flex; flex-direction:column; gap:14px; }
+.access-account { padding:18px; border:1px solid var(--border); border-radius:14px; background:#fff; }
+.access-account h4 { margin:0 0 4px; }
+.access-account-header p { margin:0; }
+.access-account-badges { display:flex; align-items:center; gap:8px; }
+.access-role, .access-active, .access-inactive { padding:5px 9px; border-radius:999px; font-size:.75rem; font-weight:700; text-transform:capitalize; }
+.access-role { background:#e0e7ff; color:#3730a3; }
+.access-active { background:#dcfce7; color:#166534; }
+.access-inactive { background:#fee2e2; color:#991b1b; }
+.access-inline-field { display:flex; align-items:center; gap:10px; margin:14px 0; color:#475569; font-size:.85rem; }
+.access-inline-field select, .access-assignment-controls select { padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+.access-hotels { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0; }
+.access-hotels strong { width:100%; font-size:.85rem; }
+.access-hotel-chip { display:inline-flex; align-items:center; gap:8px; padding:6px 9px; border:1px solid #dbeafe; border-radius:999px; background:#eff6ff; color:#1e3a8a; font-size:.8rem; }
+.access-hotel-chip button { border:0; background:transparent; color:#1e3a8a; cursor:pointer; font-size:1.1rem; line-height:1; }
+.access-assignment-controls { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+.access-checkbox { display:flex; align-items:center; gap:8px; margin:12px 0; color:#334155; font-size:.85rem; }
+.access-audit-entry { padding:13px 0; border-bottom:1px solid var(--border); }
+.access-audit-entry p { margin:4px 0; }
+.access-audit-entry code { color:#475569; font-size:.75rem; overflow-wrap:anywhere; }
+.access-audit-entry time { color:#64748b; font-size:.78rem; white-space:nowrap; }
+
+@media (max-width: 700px) {
+  .access-summary { grid-template-columns:1fr; }
+  .access-account-header, .access-audit-entry { flex-direction:column; }
+  .access-assignment-controls { align-items:stretch; flex-direction:column; }
+}
+
 /* ---------- Image viewer + polished file upload ---------- */
 .gallery-main-image-button,
 .room-image-button { display:block; width:100%; height:100%; padding:0; margin:0; border:0; background:transparent; cursor:zoom-in; text-align:inherit; }

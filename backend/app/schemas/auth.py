@@ -1,5 +1,3 @@
-from typing import Literal
-
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from typing_extensions import Annotated
 
@@ -13,7 +11,6 @@ class RegisterRequest(BaseModel):
     name: Name
     email: EmailStr
     password: Password
-    role: Literal["customer", "staff"] = "customer"
 
 
 class LoginRequest(BaseModel):
